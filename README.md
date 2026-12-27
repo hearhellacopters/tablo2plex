@@ -193,3 +193,13 @@ MIT License
 ## Credits
 
 Built with ❤️ by HearHellacopters
+
+## Optional tuner address recovery
+
+Set `TABLO_REDISCOVER=true` before starting the server to follow DHCP address changes on a trusted LAN. Leave it unset to keep the existing behavior. This mode supports fourth-generation tuners that advertise an RFC 1918 IPv4 address over HTTP on port 8887. It requires a writable credentials directory and a valid Tablo account session for rediscovery.
+
+The bridge checks the server ID on startup, every minute and before each watch request. Three failed local probes trigger an account lookup, limited to once per minute. The candidate must match the saved server ID in the account and on the LAN. This comparison helps avoid selecting another tuner on the network. Local HTTP does not authenticate a hostile peer.
+
+On success the bridge keeps the previous encrypted credentials in `creds.bin.previous` and replaces the file before switching in memory. Protect both files. A missing tuner or failed check blocks new watch requests while recovery is pending. The bridge retries an empty watch response once only if the verified address changed. Existing streams and recording processes are left running. An interrupted recording may still lose data during a tuner outage.
+
+Run `node --test tests/test-recovery.js` with Node 24 for offline regression tests.
