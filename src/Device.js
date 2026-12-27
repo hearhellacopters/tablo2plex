@@ -419,7 +419,12 @@ async function reqTabloDevice(method, host, path, UUID, params) {
 
         dataIn["platform"] = "ios";
     }
-    return await makeTabloRequest(method, host, path, method == "POST" ? JSON.stringify(dataIn) : "", headers, params);
+    const send = address => makeTabloRequest(method, address, path,
+        method == "POST" ? JSON.stringify(dataIn) : "", { ...headers }, params);
+    if (recovery && method === 'POST' && path.endsWith('/watch')) {
+        return recovery.tune(send);
+    }
+    return send(host);
 };
 
 /**
@@ -874,6 +879,8 @@ async function reqCreds() {
 /**
  * Requests new creds file
  */
+let recovery;
+
 async function readCreds() {
     if (CREDS_DATA.UUID == undefined) {
         const masterCreds = FS.readFile(CONST.CREDS_FILE);
@@ -909,8 +916,13 @@ async function readCreds() {
                 return await exit();
             }
         }
-    } else {
-        return;
+    }
+    if (!recovery && process.env.TABLO_REDISCOVER === 'true') {
+        recovery = require('./recovery').createRecovery({
+            credentials: CREDS_DATA, file: CONST.CREDS_FILE,
+            codec: Encryption, date: JSDate, log: message => Logger.info(message)
+        });
+        recovery.start();
     }
 };
 
