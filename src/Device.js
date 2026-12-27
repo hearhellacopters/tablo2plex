@@ -160,6 +160,16 @@ var CURRENT_STREAMS = 0;
  */
 async function handleStreams(req, res, ip, channelId, selectedChannel){
     if (CURRENT_STREAMS < TUNER_COUNT) {
+        if (selectedChannel.type === 'ott' && process.env.TABLO_TIMED_OTT === 'true') {
+            return require('./timed-feed').route(res, async () => {
+                const reply = await reqTabloDevice('POST', CREDS_DATA.device.url,
+                    `/guide/channels/${channelId}/watch`, CREDS_DATA.UUID, 'lh');
+                const {playlist_url} = JSON.parse(reply.toString());
+                if (!playlist_url) throw new Error('Missing playlist URL');
+                return playlist_url;
+            }, spawn, message => Logger.info(channelId + ' ' + message));
+        }
+
         const channelReq = await reqTabloDevice("POST", CREDS_DATA.device.url, `/guide/channels/${channelId}/watch`, CREDS_DATA.UUID, "lh");
 
         try {
