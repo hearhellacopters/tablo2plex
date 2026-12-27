@@ -193,3 +193,17 @@ MIT License
 ## Credits
 
 Built with ❤️ by HearHellacopters
+
+## Optional recovery for internet channels
+
+Set the environment variable `TABLO_TIMED_OTT=true` before starting Tablo2Plex to try this experimental reader with Node 24 and FFmpeg on PATH. Unset it and restart to return to the original reader. The default behavior, over-the-air channels and tuner admission check stay unchanged.
+
+For same-origin MPEG-TS HLS with a program date and time on each segment, playback starts roughly 36 seconds behind the live edge when available. The reader retries short download failures at the same timeline position. It stream-copies the first video and audio tracks through a short FFmpeg process per segment to stabilize packet identifiers, then uses a continuous FFmpeg process for output. Allow for extra CPU and memory per viewer. Alternate audio and separate subtitle tracks are outside this mode.
+
+Unsupported playlists can fall back to a standard FFmpeg reader before output starts. Permanently missing segments may leave gaps. Repeated failures can end playback. Downstream encoders must still handle resolution changes.
+
+Run the isolated tests from the checkout with Node 24 and FFmpeg with libx264 installed.
+
+```sh
+for test in tests/test-*.js; do node "$test" || exit 1; done
+```
